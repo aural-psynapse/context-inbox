@@ -25,6 +25,7 @@ runner/read-now.sh is that command.
 
 import argparse
 import json
+import mimetypes
 import shlex
 import subprocess
 import sys
@@ -85,8 +86,26 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/me":
             # Nobody is signed in here, so the page lets everyone decide.
             self.send_json(200, {})
+        elif path.startswith("/api/files/"):
+            self.send_file(path[len("/api/files/") :])
         else:
             self.send_json(404, {"error": "not found"})
+
+    def send_file(self, rest: str) -> None:
+        """A picture an item lists in its fields, such as an email's inline photos."""
+        doc_id, _, file_id = rest.partition("/")
+        doc = next((d for d in store.list_docs(self.db, "proposals") if d.get("id") == unquote(doc_id)), None)
+        found = attached_file(doc.get("fields") if doc else None, unquote(file_id), Path(self.db).resolve().parent)
+        if found is None:
+            self.send_json(404, {"error": "not found"})
+            return
+        kind = mimetypes.guess_type(found.name)[0] or ""
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(found.stat().st_size))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(found.read_bytes())
 
     def do_PATCH(self) -> None:
         path = urlparse(self.path).path
@@ -121,6 +140,27 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, saved)
             if decision.get("status") in ("approved", "rejected") or decision.get("comment"):
                 self.act(doc_id)
+
+
+def attached_file(fields, file_id: str, root: Path) -> Path | None:
+    """The picture in `fields` whose content_id or name is `file_id`.
+
+    Only image files inside `root`, the folder that holds the database, are served,
+    so an item cannot point the page at any other file on the computer.
+    """
+    stack = [fields]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, list):
+            stack.extend(node)
+        elif isinstance(node, dict):
+            if isinstance(node.get("path"), str) and file_id in (node.get("content_id"), node.get("name")):
+                path = Path(node["path"]).resolve()
+                kind = mimetypes.guess_type(path.name)[0] or ""
+                if root in path.parents and path.is_file() and kind.startswith("image/"):
+                    return path
+            stack.extend(node.values())
+    return None
 
 
 def run_every(minutes: float, command: str, stop: threading.Event) -> threading.Thread:

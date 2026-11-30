@@ -52,4 +52,8 @@ These apply to every project. The project's own `RULES.md` adds routing, people 
 - `old` says how long the newest cited message waited before this item was made, such as "waited 3 days", when that is longer than the project's `old_after_hours` (24 unless config sets it). It is empty otherwise. A message waits when no run reads it, for example while the computer that runs Context Inbox is off.
 - `reminder_of` holds the id of the written item a reminder follows up, and is empty on every other item. AGENTS.md step 3b says when reminders are made.
 - `existing` is `null` for new records. `fields` holds only what the action needs.
+- The review page shows each field by its shape. An email (`to`, `subject`, `text`, and `html` with `pictures`: `[{ "path", "content_id" }]`) shows as the email itself, photos included. A person (`first_name` and `last_name` or `name`, with `title`, `email` or `linkedin_url`) shows as a contact card. A list of `{ "image", "caption" }` shows as pictures. Text and links show under Details. Anything else folds under "Raw data".
+- `show` is optional: `{ "<field>": "email" }` names the view for a field when its shape alone would pick the wrong one. The views are `email`, `person`, `gallery`, `link` and `text`.
+- `panel` is optional: `side`, `wide` or `full`, the size the review page opens the item at. `side` is the default. The reviewer can switch, and the page remembers the choice for each destination and action.
+- Pictures an email shows must sit inside the project folder. The `sqlite` review page serves only image files from there.
 - `order` continues after the highest `order` already on the page.
