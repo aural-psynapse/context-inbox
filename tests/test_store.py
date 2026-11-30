@@ -144,6 +144,29 @@ class ServeTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"<title>Context Inbox</title>", body)
 
+    def test_page_gets_an_items_pictures(self):
+        photo = os.path.join(self.dir.name, "outbox", "lamp.jpg")
+        os.makedirs(os.path.dirname(photo))
+        with open(photo, "wb") as f:
+            f.write(b"jpeg bytes")
+        email = {"to": ["a@b.c"], "subject": "S", "pictures": [{"path": photo, "content_id": "lamp@x"}]}
+        serve.store.set_doc(self.db, "proposals", "d--1", {"title": "A", "body": "x", "fields": {"email": email}})
+        self.assertEqual(self.call("/api/files/d--1/lamp%40x"), (200, b"jpeg bytes"))
+        self.assertEqual(self.call("/api/files/d--1/other")[0], 404)
+        self.assertEqual(self.call("/api/files/d--2/lamp%40x")[0], 404)
+
+    def test_page_never_gets_files_outside_the_project(self):
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as outside:
+            outside.write(b"secret")
+        self.addCleanup(os.unlink, outside.name)
+        notes = os.path.join(self.dir.name, "notes.txt")
+        with open(notes, "w") as f:
+            f.write("not a picture")
+        pictures = [{"path": outside.name, "name": "far"}, {"path": notes, "name": "notes"}]
+        serve.store.set_doc(self.db, "proposals", "d--1", {"title": "A", "body": "x", "fields": {"pictures": pictures}})
+        self.assertEqual(self.call("/api/files/d--1/far")[0], 404)
+        self.assertEqual(self.call("/api/files/d--1/notes")[0], 404)
+
     def test_page_never_gets_cursors_and_has_no_login(self):
         serve.store.set_doc(self.db, "state", "slack", {"cursors": {"C1": "1"}})
         self.assertEqual(self.call("/api/state")[0], 404)

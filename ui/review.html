@@ -55,6 +55,19 @@ kbd { font: 500 11px var(--font); border: 1px solid var(--border); border-radius
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--fg); white-space: nowrap; }
 .empty { padding: 48px 24px; text-align: center; color: var(--fg-2); }
+.sizes { margin-left: auto; display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+.sizes button { width: 30px; height: 26px; display: grid; place-items: center; background: var(--panel); border: 0; color: var(--fg); cursor: pointer; }
+.sizes button + button { border-left: 1px solid var(--border); }
+.sizes button:hover { background: var(--row-hover); } .sizes button.on { background: var(--row-sel); }
+.sizes svg { width: 15px; height: 15px; }
+.crumbs .close { width: 30px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--fg); cursor: pointer; }
+.crumbs .close:hover { background: var(--row-hover); } .crumbs .close svg { width: 16px; height: 16px; }
+.app.size-wide { grid-template-columns: 300px minmax(0, 1fr); } .app.size-wide .side { display: none; }
+.app.size-wide .d-wrap { max-width: 1100px; }
+#scrim { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 30; }
+.app.size-full + #scrim { display: block; }
+.app.size-full .detail { position: fixed; inset: 24px; z-index: 40; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 24px 80px rgba(0,0,0,.3); }
+.app.size-full .d-wrap { max-width: 1200px; }
 /* detail */
 .detail { overflow-y: auto; background: var(--panel); }
 .d-wrap { max-width: 760px; margin: 0 auto; padding: 28px 32px 48px; display: grid; gap: 20px;
@@ -72,6 +85,29 @@ h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.
 .btn[disabled] { opacity: .45; cursor: default; }
 .status { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
 .status a { color: var(--accent); text-decoration: none; } .status a:hover { text-decoration: underline; }
+/* Field views: each field of a draft shown as what it is, not as code. */
+.fv { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.mail-head { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 6px 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.mail-head dt { color: var(--fg-2); }
+.mail-head dd { margin: 0; overflow-wrap: anywhere; }
+.mail-head .subj { font-weight: 600; font-size: 15px; }
+.mail-frame { display: block; width: 100%; border: 0; background: #fff; min-height: 200px; }
+.mail-note { padding: 8px 16px; font-size: 12px; color: var(--fg-2); border-top: 1px solid var(--border); }
+.person { display: flex; gap: 14px; align-items: center; padding: 14px 16px; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none;
+  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.person .who { display: grid; gap: 2px; min-width: 0; }
+.person .name { font-weight: 600; font-size: 14px; }
+.person .role { color: var(--fg-2); }
+.person .links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 2px; }
+.person .links a, .fv-links a { color: var(--accent); text-decoration: none; } .person .links a:hover { text-decoration: underline; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; padding: 12px; }
+.gallery figure { margin: 0; display: grid; gap: 6px; font-size: 12px; color: var(--fg-2); }
+.gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: var(--row-hover); }
+details.raw summary { cursor: pointer; color: var(--fg-2); font-size: 12px; list-style: none; display: inline-flex; gap: 6px; align-items: center; }
+details.raw summary::before { content: "›"; display: inline-block; transition: transform .15s; }
+details.raw[open] summary::before { transform: rotate(90deg); }
+details.raw pre { margin: 8px 0 0; padding: 12px; border-radius: 8px; background: var(--side); border: 1px solid var(--border); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
 .section h2 { font-size: 12px; font-weight: 500; color: var(--fg-2); margin: 0 0 8px; }
 .body { white-space: pre-wrap; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .props { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 13px; }
@@ -146,6 +182,7 @@ textarea:focus, .btn:focus-visible, .nav:focus-visible, .row:focus-visible { out
   </section>
   <main class="detail" id="detail"><div class="empty">Loading…</div></main>
 </div>
+<div id="scrim" data-act="size" data-size="side"></div>
 
 <script>
 const S = { view: "items", runs: [], run: null, docs: [], status: "pending", target: "all", cur: null, editing: false, store: null, draft: {}, saving: null, err: null, hold: new Set() };
@@ -201,24 +238,105 @@ function renderList() {
     : `<div class="empty">${S.docs.length ? "Nothing here. You're done with this view." : "No suggestions yet. New ones appear after each run."}</div>`;
 }
 
+/* ---- Field views --------------------------------------------------------------
+   A draft can say how to show each of its fields: "show": {"<field>": "<view>"}.
+   Without that, the page picks a view from the value's shape. A field no view
+   fits goes under "Raw data", folded away. Adding a view = one entry below. */
+const initials = (s) => String(s || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+const listOf = (v) => (Array.isArray(v) ? v : v ? [v] : []).join(", ");
+const VIEWS = {
+  email: {
+    fits: (v) => v && typeof v === "object" && !Array.isArray(v) && v.subject && v.to,
+    asBody: true,
+    render: (v, p) => {
+      const edited = p.decision?.body != null && p.decision.body !== p.body;
+      const pics = Object.fromEntries((v.pictures || []).map((x) => [x.content_id, fileUrl(p, x)]));
+      const html = (v.html || "").replace(/cid:([^"' )]+)/g, (m, id) => pics[id] || m);
+      const doc = edited || !v.html
+        ? `<pre style="font:14px/1.6 Arial,sans-serif;white-space:pre-wrap;margin:16px">${esc(edited ? p.decision.body : v.text || p.body)}</pre>`
+        : `<div style="padding:16px;font-family:Arial,sans-serif">${html}</div>`;
+      return `<div class="fv"><dl class="mail-head">
+          <dt>To</dt><dd>${esc(listOf(v.to))}</dd>
+          ${v.cc ? `<dt>Cc</dt><dd>${esc(listOf(v.cc))}</dd>` : ""}
+          <dt>Subject</dt><dd class="subj">${esc(v.subject)}</dd></dl>
+        <iframe class="mail-frame" sandbox="allow-popups allow-same-origin" referrerpolicy="no-referrer" title="The email"
+          onload="this.style.height=(this.contentDocument.body.scrollHeight+24)+'px'" srcdoc="${esc("<base target=_blank>" + doc)}"></iframe>
+        ${edited ? `<div class="mail-note">You edited the text, so it goes out as plain text without the pictures.</div>` : ""}</div>`;
+    },
+  },
+  person: {
+    fits: (v) => v && typeof v === "object" && !Array.isArray(v) && (v.first_name || v.name) && (v.email || v.title || v.linkedin_url),
+    render: (v) => {
+      const name = v.name || [v.first_name, v.last_name].filter(Boolean).join(" ");
+      const li = webUrl(v.linkedin_url || v.linkedin);
+      return `<div class="fv person"><div class="avatar">${esc(initials(name))}</div><div class="who">
+        <div class="name">${esc(name)}</div>${v.title ? `<div class="role">${esc(v.title)}</div>` : ""}
+        <div class="links">${v.email ? `<a href="mailto:${esc(v.email)}">${esc(v.email)}</a>` : ""}${li ? `<a href="${esc(li)}" target="_blank" rel="noreferrer">LinkedIn ↗</a>` : ""}</div>
+      </div></div>`;
+    },
+  },
+  gallery: {
+    fits: (v) => Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === "object" && webUrl(x.image || x.src)),
+    render: (v) => `<div class="fv gallery">${v.map((x) => `<figure><img src="${esc(webUrl(x.image || x.src))}" alt="" loading="lazy">${x.caption || x.title ? `<figcaption>${esc(x.caption || x.title)}</figcaption>` : ""}</figure>`).join("")}</div>`,
+  },
+  link: {
+    fits: (v) => !!webUrl(v),
+    render: (v) => `<div class="fv-links"><a href="${esc(webUrl(v))}" target="_blank" rel="noreferrer">${esc(v)} ↗</a></div>`,
+  },
+  text: {
+    fits: (v) => typeof v === "string" || typeof v === "number",
+    render: (v) => esc(v),
+  },
+};
+const LABELS = { email: "The email", person: "Contact", gallery: "Pictures" };
+function viewFor(p, key, value) {
+  const named = p.show?.[key];
+  if (named && VIEWS[named]) return named;
+  return Object.keys(VIEWS).find((n) => VIEWS[n].fits(value)) || null;
+}
+// A picture saved with the draft. The store serves it by the draft's id and the picture's id.
+const fileUrl = (p, x) => `api/files/${encodeURIComponent(p.id)}/${encodeURIComponent(x.content_id || x.name || "")}`;
+
+const SIZE_ICON = {
+  side: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></svg>`,
+  wide: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16"/></svg>`,
+  full: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9V8h1M16 9V8h-1M8 15v1h1M16 15v1h-1"/></svg>`,
+};
+const CLOSE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+const SIZE_TIP = { side: "Side panel", wide: "Wide panel", full: "Almost full screen" };
+const sizeKey = (p) => `ci-size:${p.target}:${p.action}`;
+function sizeFor(p) { try { return localStorage.getItem(sizeKey(p)) || p.panel || "side"; } catch { return p.panel || "side"; } }
+function applySize(p) {
+  const size = p ? sizeFor(p) : "side";
+  $("app").classList.remove("size-side", "size-wide", "size-full");
+  $("app").classList.add("size-" + size);
+  return size;
+}
 function renderDetail() {
   const p = S.docs.find((x) => x.id === S.cur);
   S.shown = p?.id ?? null;
+  const size = applySize(p);
   if (!p) { $("detail").innerHTML = `<div class="empty">${S.docs.length ? "Nothing to review in this view." : ""}</div>`; return; }
   const s = st(p);
   const body = p.decision?.body ?? p.body;
   const fields = Object.entries(p.fields || {}).filter(([k, v]) => v !== "" && v != null && k !== "paths");
+  const viewed = fields.map(([k, v]) => [k, v, viewFor(p, k, v)]);
+  const asBody = viewed.find(([, , n]) => n && VIEWS[n].asBody);
+  const cards = viewed.filter(([, , n]) => n && !VIEWS[n].asBody && n !== "text" && n !== "link");
+  const raw = Object.fromEntries(viewed.filter(([, , n]) => !n).map(([k, v]) => [k, v]));
   const props = [
     ["Goes to", esc(p.where)],
     (p.fields?.paths || []).length ? ["Files", p.fields.paths.map((f) => `<code>${esc(f)}</code>`).join("<br>")] : null,
     webUrl(p.existing?.url) ? ["Existing", `<a href="${esc(webUrl(p.existing.url))}" target="_blank" rel="noreferrer">${esc(p.existing.id || "record")} ↗</a>`] : null,
-    ...fields.map(([k, v]) => [esc(k), esc(typeof v === "object" ? JSON.stringify(v) : v)]),
+    ...viewed.filter(([, , n]) => n === "text" || n === "link").map(([k, v, n]) => [esc(k.replace(/_/g, " ")), VIEWS[n].render(v, p)]),
   ].filter(Boolean);
   const who = p.decision?.by ? (p.decision.by === S.uid ? " by you" : ` by ${esc(S.names?.[p.decision.by] || "Someone")}`) : "";
   const statusText = publishing(p) ? `${icon(p)} Going on your site…` : s === "pushed" ? `${icon(p)} Written${webUrl(p.pushed.url) ? ` <a href="${esc(webUrl(p.pushed.url))}" target="_blank" rel="noreferrer">link ↗</a>` : ""}` : s === "approved" ? `${icon(p)} Approved${who}` : s === "rejected" ? `${icon(p)} Rejected${who}` : `${icon(p)} Waiting for review`;
   $("detail").innerHTML = `<div class="d-wrap">
     <button class="btn back" data-act="back">← All items</button>
-    <div class="crumbs">${tag(place(p))}<span>·</span><span>${esc((p.action || "").replace(/_/g, " "))}</span></div>
+    <div class="crumbs">${tag(place(p))}<span>·</span><span>${esc((p.action || "").replace(/_/g, " "))}</span>
+      <span class="sizes">${Object.keys(SIZE_ICON).map((k) => `<button data-act="size" data-size="${k}" class="${k === size ? "on" : ""}" title="${SIZE_TIP[k]}" aria-label="${SIZE_TIP[k]}">${SIZE_ICON[k]}</button>`).join("")}</span>
+      ${size === "full" ? `<button class="close" data-act="size" data-size="side" title="Close" aria-label="Close">${CLOSE_ICON}</button>` : ""}</div>
     <h1>${esc(p.title)}</h1>
     <div class="toolbar">
       ${s === "pushed" ? "" : S.editing === p.id ? `<button class="btn primary" data-act="save">Save text</button><button class="btn" data-act="cancel">Cancel</button>`
@@ -232,10 +350,13 @@ function renderDetail() {
     ${p.unsure && s !== "pushed" ? `<div class="ask"><small>A question for you</small>${esc(p.question || "Does this belong here?")}
       <textarea id="note" rows="2" placeholder="Type your answer">${esc(S.draft[p.id] ?? p.decision?.comment ?? "")}</textarea>
       <div class="toolbar" id="notectl" data-label="Save answer">${noteCtl(p, "Save answer")}</div></div>` : ""}
-    <div class="section"><h2>What gets written</h2>
-      ${S.editing === p.id ? `<textarea id="edit" rows="10">${esc(body)}</textarea>` : `<div class="body">${esc(body)}</div>`}
-      ${p.decision?.body != null && p.decision.body !== p.body ? `<div class="edited">You edited this text.</div>` : ""}</div>
-    <div class="section"><h2>Details</h2><dl class="props">${props.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>
+    <div class="section"><h2>${asBody ? LABELS[asBody[2]] || "What gets written" : "What gets written"}</h2>
+      ${S.editing === p.id ? `<textarea id="edit" rows="10">${esc(body)}</textarea>`
+        : asBody ? VIEWS[asBody[2]].render(asBody[1], p) : `<div class="body">${esc(body)}</div>`}
+      ${!asBody && p.decision?.body != null && p.decision.body !== p.body ? `<div class="edited">You edited this text.</div>` : ""}</div>
+    ${cards.map(([k, v, n]) => `<div class="section"><h2>${esc(LABELS[n] || k.replace(/_/g, " "))}</h2>${VIEWS[n].render(v, p)}</div>`).join("")}
+    <div class="section"><h2>Details</h2><dl class="props">${props.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+      ${Object.keys(raw).length ? `<details class="raw" style="margin-top:10px"><summary>Raw data</summary><pre>${esc(JSON.stringify(raw, null, 2))}</pre></details>` : ""}</div>
     ${(p.citations || []).length ? `<div class="section"><h2>Messages (${p.citations.length})</h2><div class="cites">${(p.citations || []).map((c) => `<div class="cite">
       <div class="who"><b>${esc(c.author)}</b><span>${esc(c.channel)}</span><span>${fmt(c.date)}</span>${webUrl(c.link) ? `<a href="${esc(webUrl(c.link))}" target="_blank" rel="noreferrer">Message ↗</a>` : ""}</div>
       <q>${esc(c.quote)}</q></div>`).join("")}</div></div>` : ""}
@@ -336,13 +457,22 @@ document.onclick = (e) => {
   if (rr) { S.run = rr.dataset.run; $("app").classList.add("show-detail"); renderRuns(); return; }
   const r = e.target.closest(".row");
   if (r) { if (S.editing) { if (r.dataset.id !== S.editing) toast("Save or cancel your text edit first."); return; } S.cur = r.dataset.id; $("app").classList.add("show-detail"); renderList(); renderDetail(); return; }
-  const b = e.target.closest("[data-act]"); if (b && !b.disabled) act(b.dataset.act);
+  const b = e.target.closest("[data-act]");
+  if (b && b.dataset.act === "size") { setSize(b.dataset.size); return; }
+  if (b && !b.disabled) act(b.dataset.act);
 };
+function setSize(size) {
+  const p = S.docs.find((x) => x.id === S.shown);
+  if (!p) return;
+  try { localStorage.setItem(sizeKey(p), size); } catch {}
+  renderDetail();
+}
 document.oninput = (e) => { if (e.target.id === "note" && S.shown) { S.draft[S.shown] = e.target.value; refreshCtl(); } };
 document.onkeydown = (e) => {
   if (e.target.matches("textarea, input") || e.metaKey || e.ctrlKey || e.altKey) { if (e.key === "Escape") e.target.blur(); return; }
   const k = e.key.toLowerCase();
   if (S.view === "runs") return;
+  if (e.key === "Escape" && $("app").classList.contains("size-full")) { setSize("side"); return; }
   if (k === "j" || e.key === "ArrowDown") { e.preventDefault(); move(1); }
   else if (k === "k" || e.key === "ArrowUp") { e.preventDefault(); move(-1); }
   else if (k === "a") act("approve"); else if (k === "r") act("reject");
