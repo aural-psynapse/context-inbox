@@ -58,7 +58,7 @@ kbd { font: 500 11px var(--font); border: 1px solid var(--border); border-radius
 .sizes { margin-left: auto; display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
 .sizes button { width: 30px; height: 26px; display: grid; place-items: center; background: var(--panel); border: 0; color: var(--fg); cursor: pointer; }
 .sizes button + button { border-left: 1px solid var(--border); }
-.sizes button:hover { background: var(--row-hover); } .sizes button.on { background: var(--row-sel); }
+.sizes button:hover { background: var(--row-hover); } .sizes button.on, .sizes button.on:hover { background: var(--row-sel); cursor: default; }
 .sizes svg { width: 15px; height: 15px; }
 .crumbs .close { width: 30px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--fg); cursor: pointer; }
 .crumbs .close:hover { background: var(--row-hover); } .crumbs .close svg { width: 16px; height: 16px; }
@@ -335,7 +335,7 @@ function renderDetail() {
   $("detail").innerHTML = `<div class="d-wrap">
     <button class="btn back" data-act="back">← All items</button>
     <div class="crumbs">${tag(place(p))}<span>·</span><span>${esc((p.action || "").replace(/_/g, " "))}</span>
-      <span class="sizes">${Object.keys(SIZE_ICON).map((k) => `<button data-act="size" data-size="${k}" class="${k === size ? "on" : ""}" title="${SIZE_TIP[k]}" aria-label="${SIZE_TIP[k]}">${SIZE_ICON[k]}</button>`).join("")}</span>
+      <span class="sizes">${Object.keys(SIZE_ICON).map((k) => `<button data-act="size" data-size="${k}" class="${k === size ? "on" : ""}" title="${SIZE_TIP[k]}" aria-label="${SIZE_TIP[k]}"${k === size ? " disabled aria-pressed=\"true\"" : ""}>${SIZE_ICON[k]}</button>`).join("")}</span>
       ${size === "full" ? `<button class="close" data-act="size" data-size="side" title="Close" aria-label="Close">${CLOSE_ICON}</button>` : ""}</div>
     <h1>${esc(p.title)}</h1>
     <div class="toolbar">
