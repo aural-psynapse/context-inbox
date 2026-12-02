@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/aural-psynapse/context-inbox/compare/v2.3.2...v2.4.0) (2026-12-02)
+
+
+### Features
+
+* CONTEXT_INBOX_CLAUDE picks the program the runners start in place of claude ([#26](https://github.com/aural-psynapse/context-inbox/issues/26)) ([5c6ab29](https://github.com/aural-psynapse/context-inbox/commit/5c6ab29b78c3d5725286943442162495c97eef22))
+
 ## [2.3.2](https://github.com/aural-psynapse/context-inbox/compare/v2.3.1...v2.3.2) (2026-12-02)
 
 
