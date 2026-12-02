@@ -158,6 +158,23 @@ def agent_change(verb: str, data=None):
     data = _object(data if data is not None else {})
 
     def change(old):
+        if verb == "revise":
+            # A rejected draft rewritten to answer the reason the person gave. It goes back to
+            # them undecided, with the reason shown, once only. Nothing here approves anything.
+            if not old or old.get("pushed") or _status(old) != "rejected":
+                raise Refused("only a rejected item that is not written can be revised")
+            reason = str((old.get("decision") or {}).get("reason") or "").strip()
+            if not reason:
+                raise Refused("the person gave no reason, so there is nothing to answer")
+            if (old.get("decision") or {}).get("revised"):
+                raise Refused("this item was revised once already. A person decides now.")
+            if "pushed" in data or "publishing" in data:
+                raise Refused("a revised item carries no pushed or publishing")
+            new = {k: v for k, v in data.items() if k not in ("id", "decision", "rev")}
+            comment = f"You rejected the earlier draft: {reason}"
+            new["decision"] = {"status": "pending", "comment": comment, "revised": True}
+            new["rev"] = text_rev(new)
+            return new
         if verb == "delete":
             if not old:
                 raise StoreError("there is no such item")
@@ -205,7 +222,7 @@ def page_change(decision: dict):
 
 def main() -> None:
     args = sys.argv[1:]
-    if len(args) < 3 or args[1] not in ("list", "get", "set", "update", "delete"):
+    if len(args) < 3 or args[1] not in ("list", "get", "set", "update", "delete", "revise"):
         sys.exit(__doc__)
     db, verb, collection, *rest = args
     if (verb == "list") != (not rest) or len(rest) > 1:
@@ -218,6 +235,8 @@ def main() -> None:
         elif collection == "proposals":
             # The command line is what a run uses, so it follows the run's rules.
             write(db, collection, rest[0], agent_change(verb, None if verb == "delete" else json.load(sys.stdin)))
+        elif verb == "revise":
+            sys.exit("error: revise works on proposals only")
         elif verb == "delete":
             delete_doc(db, collection, rest[0])
         elif verb == "set":

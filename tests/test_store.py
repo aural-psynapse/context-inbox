@@ -83,6 +83,29 @@ class StoreCliTest(unittest.TestCase):
         self.assertEqual(cli(self.db, "update", "proposals", "d--1", stdin={"pushed": {"url": "u"}})[0], 0)
         self.assertNotEqual(cli(self.db, "update", "proposals", "d--1", stdin={"pushed": {"url": "v"}})[0], 0)
 
+    def test_rejected_with_a_reason_is_revised_once(self):
+        cli(self.db, "set", "proposals", "d--1", stdin={"title": "A", "body": "Hi Mike"})
+        rev = serve.store.get_doc(self.db, "proposals", "d--1")["rev"]
+        # No reason: nothing to answer.
+        serve.store.update_doc(self.db, "proposals", "d--1", {"decision": {"status": "rejected", "rev": rev}})
+        self.assertNotEqual(
+            cli(self.db, "revise", "proposals", "d--1", stdin={"title": "A", "body": "Dear Mike"})[0], 0
+        )
+        why = {"status": "rejected", "rev": rev, "reason": "Too casual"}
+        serve.store.update_doc(self.db, "proposals", "d--1", {"decision": why})
+        self.assertEqual(cli(self.db, "revise", "proposals", "d--1", stdin={"title": "A", "body": "Dear Mike"})[0], 0)
+        doc = serve.store.get_doc(self.db, "proposals", "d--1")
+        self.assertEqual(doc["body"], "Dear Mike")
+        self.assertEqual(doc["decision"]["status"], "pending")
+        self.assertIn("Too casual", doc["decision"]["comment"])
+        # Once only, and never on an item nobody rejected.
+        serve.store.update_doc(
+            self.db, "proposals", "d--1", {"decision": {**doc["decision"], "status": "rejected", "reason": "Still"}}
+        )
+        self.assertNotEqual(cli(self.db, "revise", "proposals", "d--1", stdin={"title": "A", "body": "x"})[0], 0)
+        cli(self.db, "set", "proposals", "d--2", stdin={"title": "B"})
+        self.assertNotEqual(cli(self.db, "revise", "proposals", "d--2", stdin={"title": "B", "body": "x"})[0], 0)
+
     def test_errors(self):
         bad = {
             "update missing doc": (("update", "proposals", "nope"), {"a": 1}),

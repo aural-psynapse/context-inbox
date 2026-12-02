@@ -60,6 +60,7 @@ kbd { font: 500 11px var(--font); border: 1px solid var(--border); border-radius
 .sizes button + button { border-left: 1px solid var(--border); }
 .sizes button:hover { background: var(--row-hover); } .sizes button.on, .sizes button.on:hover { background: var(--row-sel); cursor: default; }
 .sizes svg { width: 15px; height: 15px; }
+.why { display: flex; flex-direction: column; gap: 8px; width: 100%; } .why textarea { width: 100%; }
 .crumbs .close { width: 30px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--fg); cursor: pointer; }
 .crumbs .close:hover { background: var(--row-hover); } .crumbs .close svg { width: 16px; height: 16px; }
 .app.size-wide { grid-template-columns: 300px minmax(0, 1fr); } .app.size-wide .side { display: none; }
@@ -339,7 +340,9 @@ function renderDetail() {
       ${size === "full" ? `<button class="close" data-act="size" data-size="side" title="Close" aria-label="Close">${CLOSE_ICON}</button>` : ""}</div>
     <h1>${esc(p.title)}</h1>
     <div class="toolbar">
-      ${s === "pushed" ? "" : S.editing === p.id ? `<button class="btn primary" data-act="save">Save text</button><button class="btn" data-act="cancel">Cancel</button>`
+      ${s === "pushed" ? "" : S.rejecting === p.id ? `<div class="why"><textarea id="why" rows="2" placeholder="Why reject it? Claude reads this and rewrites the draft for you to review again, or leaves it rejected."></textarea>
+         <div class="toolbar"><button class="btn danger" data-act="reject-go">Reject</button><button class="btn" data-act="reject-cancel">Cancel</button></div></div>`
+      : S.editing === p.id ? `<button class="btn primary" data-act="save">Save text</button><button class="btn" data-act="cancel">Cancel</button>`
       : `<button class="btn primary" data-act="approve"${s === "approved" || publishing(p) ? " disabled" : ""}>Approve <kbd>A</kbd></button>
          <button class="btn danger" data-act="reject"${s === "rejected" || publishing(p) ? " disabled" : ""}>Reject <kbd>R</kbd></button>
          <button class="btn" data-act="edit"${publishing(p) ? " disabled" : ""}>Edit text <kbd>E</kbd></button>
@@ -434,7 +437,14 @@ function act(a) {
   const cur = S.docs.find((x) => x.id === S.shown);
   if (S.editing && ["approve", "reject", "reset", "edit"].includes(a)) { toast("Save or cancel your text edit first."); return; }
   if (a === "approve") decide(S.shown, { status: "approved" }, leaves);
-  if (a === "reject") decide(S.shown, { status: "rejected" }, leaves);
+  // Reject asks why first. The reason goes with the decision, so a run can rewrite the draft.
+  if (a === "reject" && cur && !cur.pushed) { S.rejecting = cur.id; renderDetail(); $("why")?.focus(); }
+  if (a === "reject-cancel") { S.rejecting = false; renderDetail(); }
+  if (a === "reject-go") {
+    const why = ($("why")?.value || "").trim();
+    if (!why) { toast("Say why you reject it. Claude uses the reason to rewrite the draft."); $("why")?.focus(); return; }
+    S.rejecting = false; decide(S.shown, { status: "rejected", reason: why }, leaves);
+  }
   if (a === "reset") decide(S.shown, { status: "pending" }, S.status === "approved" || S.status === "rejected");
   if (a === "comment") decide(S.shown, {}, false);
   if (a === "edit" && cur && !cur.pushed) { S.editing = cur.id; S.editFrom = st(cur); renderDetail(); $("edit")?.focus(); }
@@ -469,6 +479,7 @@ function setSize(size) {
 }
 document.oninput = (e) => { if (e.target.id === "note" && S.shown) { S.draft[S.shown] = e.target.value; refreshCtl(); } };
 document.onkeydown = (e) => {
+  if (e.target.id === "why" && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); act("reject-go"); return; }
   if (e.target.matches("textarea, input") || e.metaKey || e.ctrlKey || e.altKey) { if (e.key === "Escape") e.target.blur(); return; }
   const k = e.key.toLowerCase();
   if (S.view === "runs") return;

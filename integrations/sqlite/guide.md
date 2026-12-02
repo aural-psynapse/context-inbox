@@ -26,6 +26,7 @@ Every command starts with `python3 integrations/sqlite/store.py <project folder>
 | save `pushed` on an item | `update proposals <item id>` | `{ "pushed": { "at": "", "url": "" } }` on stdin |
 | save cursors | `set state <source id>` | `{ "cursors": { "<channel id>": "<cursor>" } }` on stdin |
 | log the run | `set runs <UTC start time>` | the run doc on stdin |
+| rewrite an item a person rejected with a reason, back to them undecided, once | `revise proposals <item id>` | the rewritten item as JSON on stdin |
 | delete an item | `delete proposals <item id>` | |
 
 `set` replaces the whole doc. `update` replaces only the top-level keys it is given and exits 1 when the doc does not exist.
