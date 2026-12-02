@@ -1,5 +1,6 @@
 Act on one review item now, for project folder <project folder>, following context-inbox/AGENTS.md. Run its step 0 check, then read the review store's guide and the project's RULES.md. Then read the item with id <item id> and do only this:
 - Approved and not yet written: write it to its destination exactly as step 1 of a run in AGENTS.md says, and save its `pushed` right away.
 - Undecided with a `decision.comment`: treat the comment as an instruction for this draft. Rewrite the item's text to follow it, keeping its id, and save it. Keep the comment. Do not decide the item.
+- Rejected with a `decision.reason` and not `decision.revised`: read the reason. If different text would answer it, such as another tone, a fact fixed or a part cut, rewrite the item to answer it, keeping its id, destination and fields, and save it with the `revise_rejected` tool. If the reason says the item should not exist at all, such as the wrong company or the wrong person, do nothing.
 - Anything else: do nothing.
 Touch no other item. Write no runs doc.

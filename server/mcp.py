@@ -10,6 +10,7 @@ folder holds config.json. The items live in its review.db unless
 What the agent can do here:
 - read the items, the run log and the saved cursors
 - propose an item, change or withdraw one nobody has decided yet
+- rewrite an item a person rejected with a reason, back to them undecided, once
 - save cursors and log a run
 - call each destination's read tools, named `<destination id>__<tool>`
 - call push_approved, which writes every approved item that is not written yet
@@ -138,6 +139,13 @@ class Server:
                 "inputSchema": {"type": "object", "required": ["item"], "properties": {"item": {"type": "object"}}},
             },
             {
+                "name": "revise_rejected",
+                "description": "Rewrite an item a person rejected with a reason, so the new text answers that "
+                "reason. It goes back to them undecided, once. Refuses an item with no reason, a written one, or "
+                "one revised before. Never approves.",
+                "inputSchema": {"type": "object", "required": ["item"], "properties": {"item": {"type": "object"}}},
+            },
+            {
                 "name": "withdraw",
                 "description": "Delete an item nobody has decided yet, such as one a reviewer's answer says is "
                 "off topic. Refuses a decided or written item.",
@@ -193,6 +201,12 @@ class Server:
             return text(store.get_doc(self.db, a.get("collection", ""), str(a.get("id", ""))))
         if name == "propose":
             return self.propose(a.get("item"))
+        if name == "revise_rejected":
+            item = a.get("item")
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+                raise ToolError("item must be an object with an id, the rejected item rewritten.")
+            store.write(self.db, "proposals", item["id"], store.agent_change("revise", item))
+            return text(f"Revised {item['id']}. It waits for review again.")
         if name == "withdraw":
             doc_id = str(a.get("id", ""))
             store.write(self.db, "proposals", doc_id, store.agent_change("delete"))

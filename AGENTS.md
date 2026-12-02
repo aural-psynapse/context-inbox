@@ -120,7 +120,7 @@ To keep the items in a database a site already has, write a guide in the project
 [`server/mcp.py`](server/mcp.py) is the agent's one door to the items and the destinations. It works with the `sqlite` review store.
 
 - **Reads** go straight through: `inbox_list`, `inbox_get`, and each destination's read tools, named `<destination id>__<tool>`.
-- **Changes** wait for a person: `propose` saves an item, `withdraw` deletes an undecided one. No tool approves or rejects.
+- **Changes** wait for a person: `propose` saves an item, `withdraw` deletes an undecided one, and `revise_rejected` rewrites an item a person rejected with a reason and gives it back to them undecided, once. No tool approves or rejects.
 - **Writes** happen only in `push_approved`. The server writes each approved, unwritten item itself and saves `pushed`. It skips an item whose text changed after the approval.
 - **Keys** live in the server's environment. The agent session holds no destination key and no write connector for that destination.
 
