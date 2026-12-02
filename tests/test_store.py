@@ -106,6 +106,20 @@ class StoreCliTest(unittest.TestCase):
         cli(self.db, "set", "proposals", "d--2", stdin={"title": "B"})
         self.assertNotEqual(cli(self.db, "revise", "proposals", "d--2", stdin={"title": "B", "body": "x"})[0], 0)
 
+    def test_a_rejected_item_gets_an_answer(self):
+        cli(self.db, "set", "proposals", "d--1", stdin={"title": "A"})
+        self.assertNotEqual(cli(self.db, "answer", "proposals", "d--1", stdin={"answer": "No"})[0], 0)
+        rev = serve.store.get_doc(self.db, "proposals", "d--1")["rev"]
+        serve.store.update_doc(
+            self.db, "proposals", "d--1", {"decision": {"status": "rejected", "rev": rev, "reason": "x"}}
+        )
+        self.assertNotEqual(cli(self.db, "answer", "proposals", "d--1", stdin={"answer": "No", "title": "B"})[0], 0)
+        self.assertEqual(cli(self.db, "answer", "proposals", "d--1", stdin={"answer": "Give me an address"})[0], 0)
+        doc = serve.store.get_doc(self.db, "proposals", "d--1")
+        self.assertEqual(doc["decision"]["status"], "rejected")
+        self.assertEqual(doc["decision"]["answer"], "Give me an address")
+        self.assertEqual(doc["title"], "A")
+
     def test_errors(self):
         bad = {
             "update missing doc": (("update", "proposals", "nope"), {"a": 1}),
