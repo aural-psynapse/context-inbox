@@ -60,6 +60,7 @@ kbd { font: 500 11px var(--font); border: 1px solid var(--border); border-radius
 .sizes button + button { border-left: 1px solid var(--border); }
 .sizes button:hover { background: var(--row-hover); } .sizes button.on, .sizes button.on:hover { background: var(--row-sel); cursor: default; }
 .sizes svg { width: 15px; height: 15px; }
+.answer { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; margin: 0 0 14px; font-size: 13px; line-height: 1.5; } .answer small { font-size: 11.5px; font-weight: 600; margin-top: 4px; } .answer small:first-child { margin-top: 0; }
 .why { display: flex; flex-direction: column; gap: 8px; width: 100%; } .why textarea { width: 100%; }
 .crumbs .close { width: 30px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--fg); cursor: pointer; }
 .crumbs .close:hover { background: var(--row-hover); } .crumbs .close svg { width: 16px; height: 16px; }
@@ -349,6 +350,8 @@ function renderDetail() {
          ${s !== "pending" ? `<button class="btn" data-act="reset"${publishing(p) ? " disabled" : ""}>Undo <kbd>U</kbd></button>` : ""}`}
       <span class="status">${statusText}</span>
     </div>
+    ${s === "rejected" && p.decision?.reason ? `<div class="answer"><small>You rejected it</small>${esc(p.decision.reason)}${p.decision.answer ? `<small>Answer</small>${esc(p.decision.answer)}` : p.decision.revised ? "" : `<small>Answer</small><span class="wait">The draft is being rewritten. This updates on its own.</span>`}</div>` : ""}
+    ${s === "pending" && p.decision?.revised && p.decision?.comment ? `<div class="answer"><small>Rewritten</small>${esc(p.decision.comment)}</div>` : ""}
     ${lookUrl(p.look) ? `<iframe class="look" src="${esc(lookUrl(p.look))}" title="How the change looks" loading="lazy" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>` : ""}
     ${p.unsure && s !== "pushed" ? `<div class="ask"><small>A question for you</small>${esc(p.question || "Does this belong here?")}
       <textarea id="note" rows="2" placeholder="Type your answer">${esc(S.draft[p.id] ?? p.decision?.comment ?? "")}</textarea>

@@ -158,6 +158,15 @@ def agent_change(verb: str, data=None):
     data = _object(data if data is not None else {})
 
     def change(old):
+        if verb == "answer":
+            # The run's answer to a rejection it could not fix by rewriting, shown on the card.
+            # It changes nothing else: the item stays rejected.
+            if not old or old.get("pushed") or _status(old) != "rejected":
+                raise Refused("only a rejected item that is not written can get an answer")
+            answer = str(data.get("answer") or "").strip()
+            if not answer or set(data) != {"answer"}:
+                raise Refused("send the answer alone, as { answer: text }")
+            return {**old, "decision": {**old["decision"], "answer": answer[:500]}}
         if verb == "revise":
             # A rejected draft rewritten to answer the reason the person gave. It goes back to
             # them undecided, with the reason shown, once only. Nothing here approves anything.
@@ -222,7 +231,7 @@ def page_change(decision: dict):
 
 def main() -> None:
     args = sys.argv[1:]
-    if len(args) < 3 or args[1] not in ("list", "get", "set", "update", "delete", "revise"):
+    if len(args) < 3 or args[1] not in ("list", "get", "set", "update", "delete", "revise", "answer"):
         sys.exit(__doc__)
     db, verb, collection, *rest = args
     if (verb == "list") != (not rest) or len(rest) > 1:
@@ -235,8 +244,8 @@ def main() -> None:
         elif collection == "proposals":
             # The command line is what a run uses, so it follows the run's rules.
             write(db, collection, rest[0], agent_change(verb, None if verb == "delete" else json.load(sys.stdin)))
-        elif verb == "revise":
-            sys.exit("error: revise works on proposals only")
+        elif verb in ("revise", "answer"):
+            sys.exit(f"error: {verb} works on proposals only")
         elif verb == "delete":
             delete_doc(db, collection, rest[0])
         elif verb == "set":
