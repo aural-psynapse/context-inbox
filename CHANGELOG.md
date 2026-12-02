@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/aural-psynapse/context-inbox/compare/v2.2.0...v2.3.0) (2026-12-02)
+
+
+### Features
+
+* a run answers a rejection it cannot fix, and may use the app's own tools ([#20](https://github.com/aural-psynapse/context-inbox/issues/20)) ([da86031](https://github.com/aural-psynapse/context-inbox/commit/da86031b4d416d891f9537a181f00073a545ffff))
+
 ## [2.2.0](https://github.com/aural-psynapse/context-inbox/compare/v2.1.1...v2.2.0) (2026-12-02)
 
 
