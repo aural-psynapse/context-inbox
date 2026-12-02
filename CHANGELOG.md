@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/aural-psynapse/context-inbox/compare/v2.1.1...v2.2.0) (2026-12-02)
+
+
+### Features
+
+* reject asks why, and a run rewrites the draft to answer the reason ([#18](https://github.com/aural-psynapse/context-inbox/issues/18)) ([e570c6e](https://github.com/aural-psynapse/context-inbox/commit/e570c6ea2f0f85b5a2904bea251f5e63702c728b))
+
 ## [2.1.1](https://github.com/aural-psynapse/context-inbox/compare/v2.1.0...v2.1.1) (2026-12-02)
 
 
