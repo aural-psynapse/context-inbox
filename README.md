@@ -106,7 +106,7 @@ Items wait here until someone decides. You answer the agent's questions, follow 
 | [MCP server](server/mcp.py) | The agent's one door to the items and the destinations. Reads go through, changes wait for a person, and only approved items get written. |
 | [Connector](connector/check.py) | Finds each project folder in `projects/` and checks its config. A mistake stops the run before it reads a message. |
 | [Review page](ui/review.html) | Approve, reject, edit and answer. Filters by status and destination. Run log. |
-| [Runner](runner/) | [`act.sh`](runner/act.sh) writes an item the moment you approve it. [`read-now.sh`](runner/read-now.sh) reads new messages every few minutes. [`run.sh`](runner/run.sh) runs once while you watch. [`fire.sh`](runner/fire.sh) starts a scheduled cloud run, for the claude.ai page. [`permissions.py`](runner/permissions.py) limits what each run may start and write. |
+| [Runner](runner/) | [`act.sh`](runner/act.sh) writes an item the moment you approve it. [`read-now.sh`](runner/read-now.sh) reads new messages every few minutes. [`run.sh`](runner/run.sh) runs once while you watch. [`fire.sh`](runner/fire.sh) starts a scheduled cloud run, for the claude.ai page. [`permissions.py`](runner/permissions.py) limits what each run may start and write. `CONTEXT_INBOX_CLAUDE` names another program to start in place of `claude`, with the same arguments. |
 | [Agent instructions](AGENTS.md) | Setup and a run, step by step, plus the [proposal rules](RULES.md). |
 | [Skills and hook](.claude/) | Claude Code skills for setup and run-now. A hook that refuses the destination writes it lists when they lack a `ctx:` marker, and any chat post. |
 | [Example project](projects-example/) | Acme: Slack to Linear and Slack to Attio. |
