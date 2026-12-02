@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.1](https://github.com/aural-psynapse/context-inbox/compare/v2.3.0...v2.3.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* each rejection is rethought, not only the first ([#22](https://github.com/aural-psynapse/context-inbox/issues/22)) ([993848c](https://github.com/aural-psynapse/context-inbox/commit/993848c8be2cf97d6d9af7843d435f8975036384))
+
 ## [2.3.0](https://github.com/aural-psynapse/context-inbox/compare/v2.2.0...v2.3.0) (2026-12-02)
 
 
