@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.2](https://github.com/aural-psynapse/context-inbox/compare/v2.3.1...v2.3.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* a rethink takes the reason as an instruction and never asks back ([#24](https://github.com/aural-psynapse/context-inbox/issues/24)) ([d6d6e43](https://github.com/aural-psynapse/context-inbox/commit/d6d6e43008cdee7424de38e5d723f348f09cd116))
+
 ## [2.3.1](https://github.com/aural-psynapse/context-inbox/compare/v2.3.0...v2.3.1) (2026-12-02)
 
 
