@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/aural-psynapse/context-inbox/compare/v2.1.0...v2.1.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* the open view's button cannot be pressed again ([#16](https://github.com/aural-psynapse/context-inbox/issues/16)) ([96d085c](https://github.com/aural-psynapse/context-inbox/commit/96d085c3274f6f7ebf679c886006ed71da502e69))
+
 ## [2.1.0](https://github.com/aural-psynapse/context-inbox/compare/v2.0.0...v2.1.0) (2026-11-30)
 
 
