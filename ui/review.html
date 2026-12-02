@@ -446,7 +446,8 @@ function act(a) {
   if (a === "reject-go") {
     const why = ($("why")?.value || "").trim();
     if (!why) { toast("Say why you reject it. Claude uses the reason to rewrite the draft."); $("why")?.focus(); return; }
-    S.rejecting = false; decide(S.shown, { status: "rejected", reason: why }, leaves);
+    // A new rejection starts fresh: an earlier rewrite or answer belongs to the earlier reason.
+    S.rejecting = false; decide(S.shown, { status: "rejected", reason: why, revised: false, answer: "", comment: "" }, leaves);
   }
   if (a === "reset") decide(S.shown, { status: "pending" }, S.status === "approved" || S.status === "rejected");
   if (a === "comment") decide(S.shown, {}, false);
