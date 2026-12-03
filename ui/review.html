@@ -197,6 +197,8 @@ const tinfo = (k) => { const d = S.docs.find((x) => place(x) === k); return [k, 
 const STATUS = [["pending", "To review"], ["ask", "Needs your answer"], ["approved", "Approved"], ["pushed", "Written"], ["rejected", "Rejected"], ["all", "All"]];
 const st = (p) => p.pushed ? "pushed" : p.decision?.status || "pending";
 const statuses = () => STATUS;
+// An unsure item is written only after a reviewer answers its question: approving it before that is a guess.
+const unanswered = (p) => p.unsure && !(S.draft[p.id] ?? p.decision?.comment ?? "").trim();
 const inStatus = (p, s) => s === "all" || (s === "ask" ? p.unsure && st(p) === "pending" : st(p) === s);
 // An item going onto the site stays where the reviewer approved it until `pushed` arrives.
 const publishing = (p) => !!p.publishing && !p.pushed;
@@ -344,7 +346,7 @@ function renderDetail() {
       ${s === "pushed" ? "" : S.rejecting === p.id ? `<div class="why"><textarea id="why" rows="2" placeholder="Why reject it? Claude reads this and rewrites the draft for you to review again, or leaves it rejected."></textarea>
          <div class="toolbar"><button class="btn danger" data-act="reject-go">Reject</button><button class="btn" data-act="reject-cancel">Cancel</button></div></div>`
       : S.editing === p.id ? `<button class="btn primary" data-act="save">Save text</button><button class="btn" data-act="cancel">Cancel</button>`
-      : `<button class="btn primary" data-act="approve"${s === "approved" || publishing(p) ? " disabled" : ""}>Approve <kbd>A</kbd></button>
+      : `<button class="btn primary" data-act="approve"${s === "approved" || publishing(p) ? " disabled" : ""}${unanswered(p) ? ' title="Answer the question first"' : ""}>Approve <kbd>A</kbd></button>
          <button class="btn danger" data-act="reject"${s === "rejected" || publishing(p) ? " disabled" : ""}>Reject <kbd>R</kbd></button>
          <button class="btn" data-act="edit"${publishing(p) ? " disabled" : ""}>Edit text <kbd>E</kbd></button>
          ${s !== "pending" ? `<button class="btn" data-act="reset"${publishing(p) ? " disabled" : ""}>Undo <kbd>U</kbd></button>` : ""}`}
@@ -439,7 +441,7 @@ function act(a) {
   const leaves = S.status === "pending" || S.status === "ask";
   const cur = S.docs.find((x) => x.id === S.shown);
   if (S.editing && ["approve", "reject", "reset", "edit"].includes(a)) { toast("Save or cancel your text edit first."); return; }
-  if (a === "approve") decide(S.shown, { status: "approved" }, leaves);
+  if (a === "approve") { if (cur && unanswered(cur)) { toast("Answer the question first, then approve."); return; } decide(S.shown, { status: "approved" }, leaves); }
   // Reject asks why first. The reason goes with the decision, so a run can rewrite the draft.
   if (a === "reject" && cur && !cur.pushed) { S.rejecting = cur.id; renderDetail(); $("why")?.focus(); }
   if (a === "reject-cancel") { S.rejecting = false; renderDetail(); }
