@@ -167,7 +167,7 @@ You read and write the collections the way the review store's guide says.
 | Collection | Holds | Who reads |
 |---|---|---|
 | `proposals` | items waiting for, or past, review | every reviewer |
-| `state` | one doc per source id: `{ cursors: { channel_id: cursor } }` | the run, and no reviewer |
+| `state` | one doc per source id: `{ cursors: { channel_id: cursor } }`, and `running`: `{ id, at }` while a run is going | the run, and no reviewer |
 | `runs` | one doc per run, id = UTC start time | every reviewer |
 
 An item may carry `look`: an address the review page shows in a frame, so the reviewer sees the change instead of reading it. Use a path on the review page's own site, or an `https://` address.
@@ -181,12 +181,14 @@ An item is **decided** when `decision.status` is `approved` or `rejected`, or wh
 Run the steps in order. Each ends on its done line.
 
 0. **Check.** Run `python3 connector/check.py <project folder>`. Exit 1: write a `runs` doc with its errors, write nothing else, and stop. Otherwise keep its output: it gives each reader command, each guide path and the review store's guide at `review_store.guide_path`. Then read that guide and the project's `RULES.md`.
+   Then take the run's turn. Read `state/running`. When it exists and its `at` is less than 30 minutes old, another run is going: stop at once and write nothing, not even a `runs` doc. That run pushes what was approved meanwhile, in step 6. Otherwise set `state/running` to `{ id: <this run's UTC start time>, at: <now> }`, wait 10 seconds and read it again. A different `id` means another run took the turn first: stop the same way. The MCP server path has no `state` doc for this: `runner/run.sh` holds a lock folder instead.
    For each guide whose `Docs checked` date is more than 7 days old, read the doc pages it links. When a page lists a field the guide's "A complete record" list lacks, add `Guide out of date: <guide>, <field>, <page>` to the run's `errors`, so a person updates the guide and its date.
 
 1. **Push approved items.** Read `proposals`. For each item with `decision.status == "approved"` and no `pushed`, one at a time:
    1. Read the destination's guide at its `guide_path`.
    2. Search the destination for `ctx: <item id>` as the guide says. A hit means an earlier run already wrote it: skip the write.
    3. Otherwise write it, using `decision.body` when present, else `body`, with the marker where the guide puts it. Read `decision.comment` first: it may change what to write.
+   When the item carries `unsure: true` and no `decision.comment`, nobody answered its `question`, so the write would be a guess. Set its `decision.status` back to `pending`, keep the rest of `decision`, and go on to the next item. This is not an error: the item waits under "Needs your answer".
    When the item carries `unsure: true` and a `decision.comment`, the comment answers its `question`. Apply the answer first: when the question proposed field values and the answer accepts them, write those values as `fields.set`.
    When the item lists `fields.set`, write each field on the record the way the guide says, in the same push.
    When the item lists `fields.files`, download each one with its source's `download.py` into a temporary folder and attach it to the record the way the guide says. Delete the downloads after the item is saved.
@@ -203,6 +205,7 @@ Run the steps in order. Each ends on its done line.
    Done when every reminder due today exists or is stopped.
 4. **Save cursors.** Replace `state/<source id>` with a `set` whose data is exactly `{ "cursors": { "<channel id>": "<cursor>" } }`, nothing wrapped around it. This comes last, so a run that fails earlier re-reads the same messages next time.
 5. **Log the run.** Write `runs/<UTC start time>`: `{ date, counts: { channel_id: n }, pushed: n, proposed: n, errors: [text] }`. `date` is the run's start as an ISO 8601 UTC timestamp, such as `2026-01-31T06:00:00Z`. Write it even when a step failed, with the error text. `errors` holds only failures: a step, reader, write or check that did not work. A step with nothing to do, such as a destination with no approved items, is not an error.
+6. **Hand back the turn.** Read `proposals` again. A reviewer may have approved items while this run went on, and the run they started stopped at step 0. Push each approved item without `pushed` as step 1 says, and add them to the `runs` doc's `pushed`. Repeat until a read finds none. Then delete `state/running`.
 
 Nothing reaches a destination without `decision.status == "approved"`. Rejected and waiting items stay as they are.
 
