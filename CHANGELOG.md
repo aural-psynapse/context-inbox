@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/aural-psynapse/context-inbox/compare/v2.4.0...v2.4.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* one run at a time, and an unanswered question waits instead of failing every run ([#28](https://github.com/aural-psynapse/context-inbox/issues/28)) ([645e113](https://github.com/aural-psynapse/context-inbox/commit/645e113b3b01a7e28f17ea64f3d1baf91f4ce221))
+
 ## [2.4.0](https://github.com/aural-psynapse/context-inbox/compare/v2.3.2...v2.4.0) (2026-12-02)
 
 
